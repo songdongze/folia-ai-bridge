@@ -1,5 +1,12 @@
 // 微基准：单独量 folia-ai-bridge 自身的处理开销（不含模型推理）。
-import { apply } from './index.js'
+// 导入 index.js 之前把 DSH_HOME 指向临时目录，避免基准把假数据写进真实用量历史。
+import { mkdtempSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+
+process.env.DSH_HOME = mkdtempSync(join(tmpdir(), 'folia-bench-'))
+
+const { apply } = await import('./index.js')
 
 const routes = new Map()
 const mkRes = () => ({
@@ -28,7 +35,7 @@ const ctx = {
   effect: (f) => f(),
 }
 
-apply(ctx, {})
+apply(ctx, { historyEnabled: false })
 
 const post = async (path, body, headers = {}) => {
   const res = mkRes()
