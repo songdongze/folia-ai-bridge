@@ -1,5 +1,12 @@
 // 离线自测：假 ctx / llm / res 跑一遍 apply()，检查行为与「空闲零开销」不变量。
-import { apply, inject, name } from './index.js'
+// 导入 index.js 之前把 DSH_HOME 指向临时目录，否则测试会写进真实的用量历史库。
+import { mkdtempSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+
+process.env.DSH_HOME = mkdtempSync(join(tmpdir(), 'folia-selftest-'))
+
+const { apply, inject, name } = await import('./index.js')
 
 const routes = new Map()
 const fakeRes = () => ({
@@ -59,7 +66,7 @@ const post = (path, body, headers = {}) => {
 // 1) 非流式
 {
   const { ctx, calls } = makeCtx({ chunks: [{ type: 'text-delta', index: 0, text: '{"light":' }, { type: 'text-delta', index: 0, text: '{} }' }, { type: 'usage', usage: { inputTokens: 11, outputTokens: 22 } }, { type: 'finish', reason: { kind: 'stop' } }] })
-  apply(ctx, {})
+  apply(ctx, { historyEnabled: false })
   // 7 条 AI/设置路由 + 9 条同步路由
   check('routes registered', routes.size === 20, `${routes.size}: ${[...routes.keys()].join(',')}`)
   const res = post('/v1/chat/completions', {
@@ -86,7 +93,7 @@ const post = (path, body, headers = {}) => {
 {
   const chunks = [{ type: 'text-delta', index: 0, text: 'a'.repeat(1500) }, { type: 'text-delta', index: 0, text: 'b'.repeat(10) }, { type: 'finish', reason: { kind: 'stop' } }]
   const { ctx } = makeCtx({ chunks })
-  apply(ctx, {})
+  apply(ctx, { historyEnabled: false })
   const res = post('/v1/chat/completions', { messages: [{ role: 'user', content: 'hi' }], stream: true })
   await settle(120)
   const frames = res.body.split('\n\n').filter((f) => f.startsWith('data: {'))
@@ -101,7 +108,7 @@ const post = (path, body, headers = {}) => {
 // 3) token 校验 / 模型回落 / 空 messages
 {
   const { ctx, stats } = makeCtx({ chunks: [{ type: 'text-delta', index: 0, text: 'x' }, { type: 'finish', reason: { kind: 'stop' } }] })
-  apply(ctx, { token: 'secret' })
+  apply(ctx, { token: 'secret', historyEnabled: false })
   const unauthorized = post('/v1/chat/completions', { messages: [{ role: 'user', content: 'hi' }] })
   await settle(20)
   check('token enforced', unauthorized.statusCode === 401, String(unauthorized.statusCode))
@@ -122,7 +129,7 @@ const post = (path, body, headers = {}) => {
 // 4) 模型报错
 {
   const { ctx } = makeCtx({ chunks: [{ type: 'finish', reason: { kind: 'error', failure: { code: 'AUTH', message: 'bad key' } } }] })
-  apply(ctx, {})
+  apply(ctx, { historyEnabled: false })
   const res = post('/v1/chat/completions', { messages: [{ role: 'user', content: 'hi' }] })
   await settle()
   check('failure → 502', res.statusCode === 502 && res.body.includes('bad key'), `${res.statusCode} ${res.body}`)
@@ -135,7 +142,7 @@ const post = (path, body, headers = {}) => {
 // 5) /v1/models 与 status
 {
   const { ctx } = makeCtx()
-  apply(ctx, {})
+  apply(ctx, { historyEnabled: false })
   const models = fakeRes()
   await routes.get('/v1/models')({ method: 'GET', url: '/v1/models', headers: {} }, models)
   const list = JSON.parse(models.body)
@@ -150,7 +157,7 @@ const post = (path, body, headers = {}) => {
 // 6) OPTIONS 预检 + 插件元数据 + 空闲无定时器
 {
   const { ctx } = makeCtx()
-  apply(ctx, {})
+  apply(ctx, { historyEnabled: false })
   const res = fakeRes()
   await routes.get('/v1/chat/completions')({ method: 'OPTIONS', url: '/v1/chat/completions', headers: {} }, res)
   check('cors preflight 204', res.statusCode === 204 && res.headers['Access-Control-Allow-Origin'] === '*')
@@ -169,7 +176,7 @@ const post = (path, body, headers = {}) => {
 {
   const { ctx } = makeCtx({ chunks: [{ type: 'text-delta', index: 0, text: 'hello' }, { type: 'usage', usage: { inputTokens: 300, outputTokens: 40 } }, { type: 'finish', reason: { kind: 'stop' } }] })
   const edits = []
-  apply(ctx, {})
+  apply(ctx, { historyEnabled: false })
   // 注入 configEditor + fiber.entry，模拟已安装的插件行
   ctx.get = ((original) => (key) => (key === 'configEditor'
     ? { edit: async (entry, change) => { edits.push(change({ provider: '', model: '', token: '' })) } }

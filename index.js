@@ -1039,6 +1039,12 @@ h1{font-size:18px;margin:0 0 4px}
     ctx.effect(() => ctx.webServer.register({ kind: 'exact', path: '/folia-ai/dashboard', handler: route(handleSyncDashboard, false) }))
 
     ctx.effect(() => () => {
+      // 用量库与同步库都要显式关闭，否则插件热重载/禁用时会漏句柄。
+      try {
+        stats.close()
+      } catch {
+        // 关闭失败不影响卸载
+      }
       if (store) {
         try {
           store.close()
