@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="300" viewBox="0 0 640 300">
+  <defs>
+    <linearGradient id="panelBg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#f5f6f8"/>
+    </linearGradient>
+    <linearGradient id="bar" x1="0" y1="1" x2="0" y2="0">
+      <stop offset="0" stop-color="#4d6bfe" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#4d6bfe"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="640" height="300" rx="14" fill="#eceef2"/>
+  <rect x="32" y="32" width="576" height="236" rx="12" fill="url(#panelBg)" stroke="#dfe2e8"/>
+
+  <!-- 左栏：AI 主题连接信息 -->
+  <rect x="52" y="52" width="252" height="196" rx="9" fill="#ffffff" stroke="#e3e6ec"/>
+  <rect x="52" y="52" width="252" height="30" rx="9" fill="#f7f8fa"/>
+  <circle cx="70" cy="67" r="5" fill="#22b07d"/>
+  <rect x="82" y="63" width="54" height="8" rx="4" fill="#c9ced8"/>
+
+  <!-- 三行可复制配置 -->
+  <rect x="68" y="98" width="220" height="26" rx="6" fill="#f2f4f8"/>
+  <rect x="78" y="106" width="96" height="9" rx="4" fill="#aab2c0"/>
+  <rect x="238" y="104" width="40" height="14" rx="7" fill="#4d6bfe" opacity="0.9"/>
+
+  <rect x="68" y="132" width="220" height="26" rx="6" fill="#f2f4f8"/>
+  <rect x="78" y="140" width="120" height="9" rx="4" fill="#aab2c0"/>
+  <rect x="238" y="138" width="40" height="14" rx="7" fill="#4d6bfe" opacity="0.9"/>
+
+  <rect x="68" y="166" width="220" height="26" rx="6" fill="#f2f4f8"/>
+  <rect x="78" y="174" width="72" height="9" rx="4" fill="#aab2c0"/>
+  <rect x="238" y="172" width="40" height="14" rx="7" fill="#4d6bfe" opacity="0.9"/>
+
+  <!-- 右栏：用量历史 -->
+  <rect x="320" y="52" width="288" height="196" rx="9" fill="#ffffff" stroke="#e3e6ec"/>
+  <rect x="320" y="52" width="288" height="30" rx="9" fill="#f7f8fa"/>
+  <rect x="338" y="63" width="62" height="8" rx="4" fill="#c9ced8"/>
+  <rect x="520" y="60" width="70" height="15" rx="7.5" fill="#eef1ff" stroke="#c7d2ff"/>
+
+  <!-- 统计卡片 -->
+  <rect x="338" y="94" width="58" height="34" rx="6" fill="#f7f8fa"/>
+  <rect x="346" y="102" width="28" height="6" rx="3" fill="#c2c8d4"/>
+  <rect x="346" y="113" width="40" height="9" rx="4" fill="#5b6b8c"/>
+
+  <rect x="404" y="94" width="58" height="34" rx="6" fill="#f7f8fa"/>
+  <rect x="412" y="102" width="24" height="6" rx="3" fill="#c2c8d4"/>
+  <rect x="412" y="113" width="34" height="9" rx="4" fill="#5b6b8c"/>
+
+  <rect x="470" y="94" width="58" height="34" rx="6" fill="#f7f8fa"/>
+  <rect x="478" y="102" width="30" height="6" rx="3" fill="#c2c8d4"/>
+  <rect x="478" y="113" width="26" height="9" rx="4" fill="#5b6b8c"/>
+
+  <rect x="536" y="94" width="54" height="34" rx="6" fill="#eef7f2"/>
+  <rect x="544" y="102" width="24" height="6" rx="3" fill="#a8cdba"/>
+  <rect x="544" y="113" width="30" height="9" rx="4" fill="#22b07d"/>
+
+  <!-- 趋势柱状图 -->
+  <rect x="338" y="142" width="252" height="88" rx="7" fill="#fafbfc" stroke="#eceef3"/>
+  <line x1="352" y1="216" x2="576" y2="216" stroke="#e3e6ec" stroke-width="1"/>
+
+  <rect x="356" y="186" width="16" height="30" rx="3" fill="url(#bar)"/>
+  <rect x="382" y="172" width="16" height="44" rx="3" fill="url(#bar)"/>
+  <rect x="408" y="196" width="16" height="20" rx="3" fill="url(#bar)"/>
+  <rect x="434" y="162" width="16" height="54" rx="3" fill="url(#bar)"/>
+  <rect x="460" y="180" width="16" height="36" rx="3" fill="url(#bar)"/>
+  <rect x="486" y="152" width="16" height="64" rx="3" fill="url(#bar)"/>
+  <rect x="512" y="190" width="16" height="26" rx="3" fill="url(#bar)"/>
+  <rect x="538" y="168" width="16" height="48" rx="3" fill="url(#bar)"/>
+
+  <!-- 连接箭头：DSH → Folia -->
+  <path d="M150 232 L150 252 L470 252 L470 232" fill="none" stroke="#c7d2ff" stroke-width="2"
+        stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="150" cy="252" r="4" fill="#4d6bfe"/>
+  <circle cx="470" cy="252" r="4" fill="#4d6bfe"/>
+</svg>

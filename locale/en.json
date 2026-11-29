@@ -1,6 +1,7 @@
 {
   "meta": {
     "title": "Folia AI bridge",
-    "description": "Serves the Harness model as an OpenAI-compatible /v1/chat/completions endpoint, so Folia's custom provider can generate lyrics themes with DSH's AI instead of another API key. Settings > Folia AI bridge picks the model, sets reasoning effort and output cap, and shows token usage per model with the latest requests."
+    "detail": "docs/DETAIL.md",
+    "description": "Lets Folia generate AI lyrics themes with the model already configured in DSH, with no second API key. Settings > Folia AI bridge shows two columns. AI theme serves the DSH model as an OpenAI-compatible endpoint: copy the interface address, model name and API key shown in the panel into Folia's Settings > AI service (pick Custom compatible interface), then use Fetch models or type one in. Sync service implements the Folia sync protocol: copy the sync address and bearer token into Folia's Settings > Connections and integrations > Sync service to sync themes and visual settings across devices. The panel also tracks usage: this run plus a local persisted history, switchable between today, last 7 days, last 30 days and all time, with per-model comparison, a 7-day trend chart, a detail table and CSV export; history is kept for 30 days by default. Only requests forwarded by this plugin are counted, so ordinary DSH chat is not included. History stores only time, model, token counts, latency and status, never prompts or replies. Cost needs a unit price you enter yourself because DSH provides no pricing; leave it at 0 to hide the cost column. Disabling the plugin removes these routes, and Folia can fall back to its official endpoint."
   }
 }
