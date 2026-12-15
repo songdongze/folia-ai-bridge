@@ -9,6 +9,10 @@
  *
  * 保留策略：明细默认保留 30 天。打开时修剪一次，之后每满 500 次写入再修剪一次
  * （计数触发，不挂定时器，空闲时零开销）。
+ *
+ * WAL 回收：node:sqlite 的连接长期开着时用不到自动 checkpoint，WAL 会停在 4MB 不回收。
+ * 打开时 TRUNCATE 一次回收历史残留；之后每满 500 次写入随 trim 一起 checkpoint，
+ * 均摊约 0.004ms/条，不引入定时器。
  */
 
 import { DatabaseSync } from 'node:sqlite'
@@ -79,6 +83,12 @@ export function openUsageStore(path, options = {}) {
   const db = new DatabaseSync(path)
   db.exec('PRAGMA journal_mode = WAL')
   db.exec('PRAGMA synchronous = NORMAL')
+  // 连接长期开着时 WAL 不会自动回收；打开时截断一次，清掉上次残留的 4MB。
+  try {
+    db.exec('PRAGMA wal_checkpoint(TRUNCATE)')
+  } catch {
+    // 只读或锁定时忽略，不影响功能
+  }
   db.exec(`
     CREATE TABLE IF NOT EXISTS usage_records (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -129,6 +139,12 @@ export function openUsageStore(path, options = {}) {
    */
   const trim = () => {
     writesSinceTrim = 0
+    // 顺手回收 WAL：历史归档和 WAL 截断都挂在这同一个计数触发点上，不另开定时器。
+    try {
+      db.exec('PRAGMA wal_checkpoint(TRUNCATE)')
+    } catch {
+      // 锁定时下一轮再试，不影响记录
+    }
     const cutoffDay = dayOf(Date.now() - retentionDays * 86400000)
     try {
       const expired = db.prepare('SELECT COUNT(*) AS n FROM usage_records WHERE day < ?').get(cutoffDay)

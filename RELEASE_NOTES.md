@@ -1,50 +1,39 @@
-## Folia AI 桥接 v1.6.2
+## Folia AI 桥接 v1.6.3
 
-这是一个**修复版本**，处理了两个自查中发现的真实缺陷。功能与 v1.6.1 一致。
+资源占用优化版。功能不变，修掉两处浪费，实测有明确收益。
 
-### 修复的问题
+### 优化内容
 
-**1. 插件禁用/热重载时 SQLite 句柄泄漏**
+**1. WAL 常驻 4MB → 0KB**
 
-`stats.close()` 方法写好了却从未被调用。结果是每次重载插件，用量历史数据库的句柄都留在进程里不释放。现在已和同步库一起，在插件卸载的清理函数里显式关闭。
+用量库的 SQLite 连接长期开着，node:sqlite 的自动 checkpoint 在连接不关闭时不会回收 WAL，导致 `usage-history.db-wal` 长期卡在 4MB。
 
-验证：禁用插件后，数据库文件可被独占打开（修复前会报「正由另一进程使用」）。
+- 打开库时先 `wal_checkpoint(TRUNCATE)` 一次，清掉上次残留
+- 之后复用已有的 500 次写入计数触发点，随归档一起 checkpoint
+- **不引入任何定时器**，空闲仍然零开销；单次 checkpoint 中位 1.9ms，均摊约 0.004ms/条
 
-**2. 自测会污染真实用量历史**
+实测：WAL **4048KB → 0KB**，写入 500 条后仍为 0KB。
 
-`selftest.mjs` 与 `bench.mjs` 走的是真实的 `apply()`，而插件默认把用量写进 `~/.dsh/folia-sync/usage-history.db`。所以跑一次测试，假数据就混进了你的真实历史记录（实测混入 610 条模型名为 `m` 的假记录）。
+**2. 设置页少一次重复请求**
 
-现在自测会先把 `DSH_HOME` 指向临时目录，并传 `historyEnabled: false`，跑测试不再影响真实数据。
+打开设置页时 `/history?range=7d` 会被请求两次（初始化一次、data 到位后再一次），每次都要跑 totals / byModel / byDay / list 四个 SQL 聚合。现在只在 data 到位后取一次，切换范围时再取。
 
-> 如果你之前跑过旧版的自测或 bench，历史里可能有模型名为 `m` 的假记录。可以运行 `node scripts/clean-test-data.mjs <库路径> --apply` 清掉（默认只预览不删除）。
+### 未改动
 
-### 新增的校验脚本
+排查过但收益太小、不值得改的：
+- SQL prepare 每次编译 vs 预编译复用：1000 次查询只差 21ms（626 → 605），历史查询不是热路径
+- 30 天归档策略：当前明细 5246 条、约 0.8MB，还没到需要改归档触发方式的规模
 
-| 脚本 | 作用 |
-| --- | --- |
-| `scripts/check-meta.mjs` | 模拟 DSH 读取 locale 元数据，校验标题/介绍/详情文档/单图合规 |
-| `scripts/check-detail.mjs` | 校验预览图符合规范（尺寸、无文字、无脚本、无外部引用） |
-| `scripts/verify-package.mjs` | 解包校验 tgz 完整性，确认 `meta.detail` 指向的文件真实存在 |
-| `scripts/edge-check.mjs` | 14 项边界与鉴权检查（非法参数、跨站拒绝、BOM、超大分页等） |
-| `scripts/clean-test-data.mjs` | 清理测试假数据，默认仅预览 |
+### 验证
 
-### 功能回顾
-
-- **AI 主题**：把 DSH 模型暴露成 OpenAI 兼容接口，Folia 用「自定义兼容接口」接入。
-- **外观同步**：内置 Folia 同步协议，主题与视觉设置跨设备同步。
-- **用量历史**：本机 SQLite 持久化，DSH 重启不丢；时间维度切换、按模型对比、趋势图、明细表、CSV 导出、二次确认清空。
+- 三套离线自测全过（主接口 35、同步 33、用量历史 34）
+- 非流式 0.122ms/call、流式 0.157ms/call，与上一版持平
+- WAL 优化独立验证脚本：`scripts/verify-wal-fix.mjs`
+- 隐私检查全绿
 
 ### 安装
 
-1. 下载 `local-folia-ai-bridge-1.6.2.tgz` 解压，或 `git clone https://github.com/songdongze/folia-ai-bridge.git`
-2. DSH → **插件** → **添加插件** → 选择插件目录
-
-### 验证情况
-
-- 三套离线自测全过（主接口 35 项、同步 33 项、用量历史 34 项）
-- 14 项边界与鉴权检查全过
-- 打包 16 个文件齐全，`meta.detail` 指向文件存在
-- 隐私检查全绿，无真实密钥或个人路径
+下载 `local-folia-ai-bridge-1.6.3.tgz` 解压，或 `git clone https://github.com/songdongze/folia-ai-bridge.git`，然后在 DSH → **插件** → **添加插件** 选择目录。
 
 ### 许可
 

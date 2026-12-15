@@ -938,14 +938,14 @@ window.__ModuleLoader__.load({
       useEffect(() => {
         alive.current = true
         void load()
-        void loadHistory('7d')
+        // 历史由下面那个 effect 在 data 到位后取，这里不再单独请求，避免重复跑一次聚合。
         // 只在页面打开时取一次：不轮询，避免设置页常驻 CPU。
         return () => { alive.current = false }
-      }, [load, loadHistory])
+      }, [load])
 
-      /** 切换范围时重取历史。 */
+      /** 首屏（data 到位）与切换范围时各取一次历史。 */
       useEffect(() => {
-        if (data) void loadHistory(range)
+        if (alive.current && data) void loadHistory(range)
       }, [range, data, loadHistory])
 
       const save = useCallback(async () => {
